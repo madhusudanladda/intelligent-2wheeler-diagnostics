@@ -4,7 +4,7 @@
 [![OpenAI](https://img.shields.io/badge/AI-OpenAI%20GPT--4o--mini-412991?style=flat&logo=openai)](https://openai.com/)
 [![Pydantic](https://img.shields.io/badge/Validation-Pydantic%20v2-E92063?style=flat&logo=pydantic)](https://docs.pydantic.dev/)
 [![TailwindCSS](https://img.shields.io/badge/UI-Tailwind%20CSS-38B2AC?style=flat&logo=tailwind-css)](https://tailwindcss.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 
 An intelligent, context-aware diagnostic and inspection test plan generator tailored for Indian two-wheelers (ICE BS6, Carburetor, and Electric Vehicles). 
 
