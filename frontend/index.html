@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2-Wheeler Diagnostic Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 py-8">
+    <header class="mb-8 border-b border-slate-200 pb-4 flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">🏍️ 2-Wheeler Diagnostic Studio</h1>
+        <p class="text-sm text-slate-500">Generate context-driven, measurable diagnostic test plans</p>
+      </div>
+      <button onclick="fetchHistory()"
+        class="text-sm bg-white border border-slate-300 px-3 py-1.5 rounded-md hover:bg-slate-100 shadow-sm">
+        🕒 View History
+      </button>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <!-- Left: Form -->
+      <div class="lg:col-span-5 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <h2 class="text-lg font-semibold mb-4 text-slate-800">Vehicle Intake</h2>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Vehicle Model</label>
+            <input id="vehicle_name" type="text" value="Hero Splendor BS6"
+              class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500" />
+            <div class="flex gap-2 mt-2">
+              <button type="button" onclick="setModel('Honda Activa 6G')"
+                class="text-xs bg-slate-100 px-2 py-1 rounded hover:bg-slate-200">Activa 6G</button>
+              <button type="button" onclick="setModel('Hero Splendor BS6')"
+                class="text-xs bg-slate-100 px-2 py-1 rounded hover:bg-slate-200">Splendor BS6</button>
+              <button type="button" onclick="setModel('Bajaj Pulsar NS200')"
+                class="text-xs bg-slate-100 px-2 py-1 rounded hover:bg-slate-200">Pulsar NS200</button>
+              <button type="button" onclick="setModel('Ather 450X')"
+                class="text-xs bg-slate-100 px-2 py-1 rounded hover:bg-slate-200">Ather 450X</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Powertrain</label>
+              <select id="powertrain" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm">
+                <option value="ICE BS6">ICE BS6</option>
+                <option value="ICE Carburetor">ICE Carburetor</option>
+                <option value="EV">Electric (EV)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Odometer (KM)</label>
+              <input id="odo_km" type="number" value="18000"
+                class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Last Work Done</label>
+            <input id="last_work" type="text" placeholder="e.g. Engine oil changed 2000 km ago; Brake pads new"
+              class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Rider Complaints</label>
+            <textarea id="complaints" rows="3" placeholder="e.g. Headlamp not working, missing on cold start"
+              class="w-full border border-slate-300 rounded-lg p-2.5 text-sm"></textarea>
+          </div>
+
+          <button id="submitBtn" type="button" onclick="runDiagnosis(event)"
+            class="w-full bg-blue-600 text-white font-medium py-3 rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2">
+            <span>⚡ Generate Diagnostic Plan</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Diagnostic Output -->
+      <div class="lg:col-span-7">
+        <div id="outputContainer" class="space-y-4">
+          <div class="bg-white border border-dashed border-slate-300 rounded-xl p-12 text-center text-slate-400">
+            Enter vehicle parameters and click "Generate Diagnostic Plan" to view prioritized test cases.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setModel(name) {
+      document.getElementById('vehicle_name').value = name;
+      if (name.includes('Ather')) {
+        document.getElementById('powertrain').value = 'EV';
+      } else {
+        document.getElementById('powertrain').value = 'ICE BS6';
+      }
+    }
+
+    async function runDiagnosis() {
+      if (event) event.preventDefault();
+
+      const btn = document.getElementById('submitBtn');
+      const container = document.getElementById('outputContainer');
+
+      const payload = {
+        vehicle_name: document.getElementById('vehicle_name').value,
+        powertrain_type: document.getElementById('powertrain').value,
+        current_odometer_km: parseInt(document.getElementById('odo_km').value) || 0,
+        last_work_done: document.getElementById('last_work').value,
+        complaints: document.getElementById('complaints').value
+      };
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-spin inline-block mr-2">⚙️</span> Analyzing Vehicle...`;
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/api/v1/diagnose", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.detail || "Diagnosis failed");
+        }
+
+        const data = await response.json();
+        console.log("Response data from backend:", data);
+        renderResults(data);
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>⚡ Generate Diagnostic Plan</span>`;
+      }
+    }
+
+
+    function escapeHtml(text) {
+      if (!text) return "";
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function renderResults(data) {
+      const container = document.getElementById('outputContainer');
+      if (!data || !data.test_cases) {
+        container.innerHTML = `<div class="p-4 bg-yellow-50 text-yellow-800 rounded-lg">No test cases returned.</div>`;
+        return;
+      }
+
+      let html = `
+    <div class="bg-blue-50 border border-blue-200 p-4 rounded-xl mb-4 flex justify-between items-center">
+      <div>
+        <h3 class="font-semibold text-blue-900">${escapeHtml(data.vehicle_summary)}</h3>
+        <p class="text-xs text-blue-700">Diagnosis generated based on odometer & complaints</p>
+      </div>
+      <span class="bg-blue-600 text-white font-bold text-xs px-2.5 py-1 rounded-full">${data.total_tests || data.test_cases.length} Tests</span>
+    </div>
+  `;
+
+      data.test_cases.forEach((tc) => {
+        let badgeColor = "bg-slate-100 text-slate-800";
+        if (tc.priority === "CRITICAL") badgeColor = "bg-red-100 text-red-800 border border-red-200";
+        if (tc.priority === "HIGH") badgeColor = "bg-amber-100 text-amber-800 border border-amber-200";
+        if (tc.priority === "VERIFY_RECENT_WORK") badgeColor = "bg-blue-100 text-blue-800 border border-blue-200";
+
+        const stepsList = (tc.inspection_steps || []).map(s => `<li>${escapeHtml(s)}</li>`).join('');
+
+        html += `
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3 mb-4">
+        <div class="flex justify-between items-start">
+          <div>
+            <span class="text-xs font-mono font-semibold text-slate-400 mr-2">${escapeHtml(tc.test_id)}</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded ${badgeColor}">${escapeHtml(tc.priority)}</span>
+            <h4 class="text-base font-bold text-slate-900 mt-1">${escapeHtml(tc.component)}</h4>
+          </div>
+        </div>
+        <p class="text-xs text-slate-600 bg-slate-50 p-2 rounded border border-slate-100">${escapeHtml(tc.reason)}</p>
+        
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase mb-1">Inspection Steps:</p>
+          <ol class="list-decimal list-inside text-xs text-slate-700 space-y-1">
+            ${stepsList}
+          </ol>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-xs">
+          <div class="bg-slate-50 p-2.5 rounded border border-slate-100">
+            <span class="font-semibold text-slate-500 block">Expected Benchmark:</span>
+            <span class="font-mono text-slate-800">${escapeHtml(tc.expected_benchmark)}</span>
+          </div>
+          <div class="bg-emerald-50 p-2.5 rounded border border-emerald-100">
+            <span class="font-semibold text-emerald-700 block">Pass Criteria:</span>
+            <span class="text-emerald-900">${escapeHtml(tc.pass_criteria)}</span>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center pt-2">
+          <span class="text-xs text-amber-700 font-medium">If Fails: ${escapeHtml(tc.fail_action)}</span>
+          <div class="flex gap-2">
+            <button type="button" onclick="this.className='px-2.5 py-1 text-xs rounded bg-emerald-600 text-white font-medium'" class="px-2.5 py-1 text-xs rounded border border-slate-300 hover:bg-slate-100">PASS</button>
+            <button type="button" onclick="this.className='px-2.5 py-1 text-xs rounded bg-red-600 text-white font-medium'" class="px-2.5 py-1 text-xs rounded border border-slate-300 hover:bg-slate-100">FAIL</button>
+            <button type="button" onclick="this.className='px-2.5 py-1 text-xs rounded bg-amber-600 text-white font-medium'" class="px-2.5 py-1 text-xs rounded border border-slate-300 hover:bg-slate-100">REPLACE</button>
+          </div>
+        </div>
+      </div>
+    `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    async function fetchHistory() {
+      try {
+        const res = await fetch("http://127.0.0.1:8000/api/v1/history");
+        const list = await res.json();
+        if (list.length === 0) {
+          alert("No past diagnostics found.");
+          return;
+        }
+        renderResults(list[0].data);
+      } catch (err) {
+        alert("Failed to load history: " + err.message);
+      }
+    }
+  </script>
+</body>
+
+</html>
